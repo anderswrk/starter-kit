@@ -1,31 +1,25 @@
-import { useState, useEffect } from "react";
+import { useMemo } from "react";
 
-const messages = [
-  "Building your app...",
-  "アプリを作成中...",
-  "Bygger din app...",
-];
+// One caption in the viewer's own language, from navigator.languages, with English as the fallback.
+const messages: Record<string, string> = {
+  en: "Building your app...",
+  ja: "アプリを作成中...",
+  sv: "Bygger din app...",
+};
+
+function captionFor(languages: readonly string[]): string {
+  for (const tag of languages) {
+    const caption = messages[tag.toLowerCase().split("-")[0]];
+    if (caption !== undefined) return caption;
+  }
+  return messages.en;
+}
 
 const Index = () => {
-  const [index, setIndex] = useState(0);
-  const [fade, setFade] = useState(true);
-
-  useEffect(() => {
-    let fadeTimer: ReturnType<typeof setTimeout>;
-    const interval = setInterval(() => {
-      setFade(false);
-      fadeTimer = setTimeout(() => {
-        setIndex((i) => (i + 1) % messages.length);
-        setFade(true);
-      }, 400);
-    }, 3000);
-    // Both timers must be cleared: a nested timeout outlives the interval and fires into an
-    // unmounted component after a route change.
-    return () => {
-      clearInterval(interval);
-      clearTimeout(fadeTimer);
-    };
-  }, []);
+  const caption = useMemo(
+    () => captionFor(navigator.languages?.length ? navigator.languages : [navigator.language]),
+    [],
+  );
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -53,13 +47,8 @@ const Index = () => {
           <div className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: "300ms" }} />
         </div>
 
-        {/* Rotating message */}
-        <p
-          className="text-sm text-muted-foreground transition-opacity duration-400"
-          style={{ opacity: fade ? 1 : 0 }}
-        >
-          {messages[index]}
-        </p>
+        {/* Caption */}
+        <p className="text-sm text-muted-foreground">{caption}</p>
       </div>
     </div>
   );
